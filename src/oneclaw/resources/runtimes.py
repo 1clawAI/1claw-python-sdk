@@ -149,15 +149,35 @@ class RuntimesResource:
         return self._http.request("POST", f"/v1/runtimes/{runtime_id}/stop")
 
     def logs(
-        self, runtime_id: str, *, since: str | None = None, limit: int | None = None
+        self,
+        runtime_id: str,
+        *,
+        tail: int | None = None,
+        since: str | None = None,
+        limit: int | None = None,
     ) -> OneclawResponse[Any]:
-        """Get runtime logs."""
-        query: dict[str, Any] = {}
-        if since is not None:
-            query["since"] = since
-        if limit is not None:
-            query["limit"] = limit
+        """Get runtime logs (the last ``tail`` entries).
+
+        Unlock first with ``unlock_logs`` (password step-up). A platform app
+        reads a connection runtime's logs with
+        ``platform.get_connection_runtime_logs`` instead, with no unlock.
+
+        ``since`` is ignored by the API; ``limit`` is accepted as an alias for
+        ``tail`` for backward compatibility.
+        """
+        del since  # not supported by the API
+        n = tail if tail is not None else limit
+        query: dict[str, Any] = {"tail": n} if n is not None else {}
         return self._http.request("GET", f"/v1/runtimes/{runtime_id}/logs", query=query or None)
+
+    def unlock_logs(self, runtime_id: str, *, password: str) -> OneclawResponse[Any]:
+        """Unlock ``logs`` for a short time (password step-up, sent as
+        ``X-Auth-Confirm``; a re-auth token is also accepted)."""
+        return self._http.request(
+            "POST",
+            f"/v1/runtimes/{runtime_id}/logs/unlock",
+            headers={"X-Auth-Confirm": password},
+        )
 
     def create_shell_session(
         self,

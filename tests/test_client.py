@@ -364,3 +364,20 @@ def test_runtime_create_and_connection_create_send_keep_warm_and_volume():
     body = _json.loads(conn.calls.last.request.content)
     assert body == {"name": "bot", "preset": "medium", "persistent_volume": True}
     assert original == {"name": "bot", "preset": "medium"}
+
+
+@respx.mock
+def test_runtime_logs_sends_tail_and_unlock_sends_the_confirm_header() -> None:
+    logs = respx.get(f"{BASE}/v1/runtimes/rt1/logs").mock(
+        return_value=httpx.Response(200, json={"entries": []})
+    )
+    unlock = respx.post(f"{BASE}/v1/runtimes/rt1/logs/unlock").mock(
+        return_value=httpx.Response(200, json={"unlocked": True, "expires_in": 600})
+    )
+    c = create_client(token="tok")
+    c.runtimes.unlock_logs("rt1", password="pw")
+    c.runtimes.logs("rt1", tail=50)
+    c.runtimes.logs("rt1", limit=20)
+    assert unlock.calls[0].request.headers["X-Auth-Confirm"] == "pw"
+    assert logs.calls[0].request.url.params["tail"] == "50"
+    assert logs.calls[1].request.url.params["tail"] == "20"
