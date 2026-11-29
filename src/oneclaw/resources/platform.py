@@ -541,12 +541,25 @@ class PlatformResource:
         self,
         connection_id: str,
         body: dict[str, Any],
+        *,
+        keep_warm: bool | None = None,
+        persistent_volume: bool | None = None,
     ) -> OneclawResponse[Any]:
-        """Create a Cloud Runtime for a connection agent (plt_ auth)."""
+        """Create a Cloud Runtime for a connection agent (plt_ auth).
+
+        ``keep_warm`` and ``persistent_volume`` may be passed here or in
+        ``body``. Both need a preset with at least 1 vCPU; the volume also
+        needs a paid plan.
+        """
+        payload = dict(body)
+        if keep_warm is not None:
+            payload["keep_warm"] = keep_warm
+        if persistent_volume is not None:
+            payload["persistent_volume"] = persistent_volume
         return self._http.request(
             "POST",
             f"/v1/platform/connections/{connection_id}/runtimes",
-            body=body,
+            body=payload,
         )
 
     def connection_agent_chat(
@@ -756,6 +769,111 @@ class PlatformResource:
         """Get a Cloud Runtime provisioned on a connection (plt_ auth)."""
         return self._http.request(
             "GET",
+            f"/v1/platform/connections/{connection_id}/runtimes/{runtime_id}",
+        )
+
+    def start_connection_runtime(
+        self,
+        connection_id: str,
+        runtime_id: str,
+    ) -> OneclawResponse[Any]:
+        """Start a stopped or failed runtime on a connection (plt_ auth).
+
+        Answers 202 while the runtime is still starting.
+        """
+        return self._http.request(
+            "POST",
+            f"/v1/platform/connections/{connection_id}/runtimes/{runtime_id}/start",
+        )
+
+    def stop_connection_runtime(
+        self,
+        connection_id: str,
+        runtime_id: str,
+    ) -> OneclawResponse[Any]:
+        """Stop a runtime on a connection (plt_ auth)."""
+        return self._http.request(
+            "POST",
+            f"/v1/platform/connections/{connection_id}/runtimes/{runtime_id}/stop",
+        )
+
+    def restart_connection_runtime(
+        self,
+        connection_id: str,
+        runtime_id: str,
+    ) -> OneclawResponse[Any]:
+        """Restart a runtime on a connection (plt_ auth)."""
+        return self._http.request(
+            "POST",
+            f"/v1/platform/connections/{connection_id}/runtimes/{runtime_id}/restart",
+        )
+
+    def update_connection_runtime(
+        self,
+        connection_id: str,
+        runtime_id: str,
+        *,
+        name: str | None = None,
+        env_public: dict[str, Any] | None = None,
+        idle_timeout_secs: int | None = None,
+        startup_command: str | None = None,
+        expose_http: bool | None = None,
+        slug: str | None = None,
+        inbound_auth: str | None = None,
+        keep_warm: bool | None = None,
+        persistent_volume: bool | None = None,
+    ) -> OneclawResponse[Any]:
+        """Change the app-editable settings of a runtime on a connection (plt_ auth).
+
+        The image, source repo and shell settings are not here: those belong
+        to the end user. ``keep_warm`` and ``persistent_volume`` take effect
+        at the next start.
+        """
+        fields = {
+            "name": name,
+            "env_public": env_public,
+            "idle_timeout_secs": idle_timeout_secs,
+            "startup_command": startup_command,
+            "expose_http": expose_http,
+            "slug": slug,
+            "inbound_auth": inbound_auth,
+            "keep_warm": keep_warm,
+            "persistent_volume": persistent_volume,
+        }
+        body = {k: v for k, v in fields.items() if v is not None}
+        return self._http.request(
+            "PATCH",
+            f"/v1/platform/connections/{connection_id}/runtimes/{runtime_id}",
+            body=body,
+        )
+
+    def get_connection_runtime_logs(
+        self,
+        connection_id: str,
+        runtime_id: str,
+        *,
+        tail: int | None = None,
+    ) -> OneclawResponse[Any]:
+        """Read a runtime's recent log lines (plt_ auth).
+
+        Returns ``{"entries": [{"timestamp", "message"}, ...]}``. Every read is
+        audited in the end user's org.
+        """
+        query: dict[str, Any] | None = {"tail": tail} if tail is not None else None
+        return self._http.request(
+            "GET",
+            f"/v1/platform/connections/{connection_id}/runtimes/{runtime_id}/logs",
+            query=query,
+        )
+
+    def delete_connection_runtime(
+        self,
+        connection_id: str,
+        runtime_id: str,
+    ) -> OneclawResponse[Any]:
+        """Delete a runtime on a connection (plt_ auth)."""
+        return self._http.request(
+            "DELETE",
             f"/v1/platform/connections/{connection_id}/runtimes/{runtime_id}",
         )
 

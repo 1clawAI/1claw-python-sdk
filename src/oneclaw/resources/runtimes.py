@@ -32,8 +32,16 @@ class RuntimesResource:
         shell_access_enabled: bool | None = None,
         shell_auth_policy: str | None = None,
         shell_max_session_minutes: int | None = None,
+        keep_warm: bool | None = None,
+        persistent_volume: bool | None = None,
     ) -> OneclawResponse[Any]:
-        """Create a new runtime deployment."""
+        """Create a new runtime deployment.
+
+        ``keep_warm`` keeps one instance alive while the runtime is running, so
+        in-memory state survives between requests. ``persistent_volume`` mounts
+        a folder at ``/data`` that survives restarts, redeploys and image
+        updates (paid plans). Both need a preset with at least 1 vCPU.
+        """
         body: dict[str, Any] = {
             "agent_id": agent_id,
             "name": name,
@@ -62,6 +70,10 @@ class RuntimesResource:
             body["shell_auth_policy"] = shell_auth_policy
         if shell_max_session_minutes is not None:
             body["shell_max_session_minutes"] = shell_max_session_minutes
+        if keep_warm is not None:
+            body["keep_warm"] = keep_warm
+        if persistent_volume is not None:
+            body["persistent_volume"] = persistent_volume
         return self._http.request("POST", "/v1/runtimes", body=body)
 
     def list(self) -> OneclawResponse[Any]:
@@ -87,8 +99,14 @@ class RuntimesResource:
         shell_access_enabled: bool | None = None,
         shell_auth_policy: str | None = None,
         shell_max_session_minutes: int | None = None,
+        keep_warm: bool | None = None,
+        persistent_volume: bool | None = None,
     ) -> OneclawResponse[Any]:
-        """Update a runtime deployment."""
+        """Update a runtime deployment.
+
+        ``keep_warm`` and ``persistent_volume`` take effect at the next start.
+        Turning the volume off keeps its files until the runtime is deleted.
+        """
         body: dict[str, Any] = {}
         if name is not None:
             body["name"] = name
@@ -112,6 +130,10 @@ class RuntimesResource:
             body["shell_auth_policy"] = shell_auth_policy
         if shell_max_session_minutes is not None:
             body["shell_max_session_minutes"] = shell_max_session_minutes
+        if keep_warm is not None:
+            body["keep_warm"] = keep_warm
+        if persistent_volume is not None:
+            body["persistent_volume"] = persistent_volume
         return self._http.request("PATCH", f"/v1/runtimes/{runtime_id}", body=body)
 
     def delete(self, runtime_id: str) -> OneclawResponse[Any]:

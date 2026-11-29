@@ -287,3 +287,80 @@ def test_channels_get_filters_the_list():
     assert client.channels.get("a1", "c2").data == {"id": "c2"}
     missing = client.channels.get("a1", "c9")
     assert missing.error is not None and missing.meta.status == 404
+
+
+CONN_RT = f"{BASE}/v1/platform/connections/c1/runtimes/rt1"
+RUNTIME = {"id": "rt1", "status": "running", "keep_warm": True, "persistent_volume": False}
+
+
+@respx.mock
+def test_connection_runtime_lifecycle():
+    start = respx.post(f"{CONN_RT}/start").mock(return_value=httpx.Response(202, json=RUNTIME))
+    stop = respx.post(f"{CONN_RT}/stop").mock(return_value=httpx.Response(200, json=RUNTIME))
+    restart = respx.post(f"{CONN_RT}/restart").mock(
+        return_value=httpx.Response(200, json=RUNTIME)
+    )
+    delete = respx.delete(CONN_RT).mock(return_value=httpx.Response(204))
+    client = create_client(token="tok")
+    resp = client.platform.start_connection_runtime("c1", "rt1")
+    assert resp.error is None and resp.meta.status == 202
+    assert resp.data["keep_warm"] is True
+    assert client.platform.stop_connection_runtime("c1", "rt1").data["id"] == "rt1"
+    assert client.platform.restart_connection_runtime("c1", "rt1").error is None
+    assert client.platform.delete_connection_runtime("c1", "rt1").meta.status == 204
+    assert start.called and stop.called and restart.called and delete.called
+
+
+@respx.mock
+def test_update_connection_runtime_sends_only_set_fields():
+    import json as _json
+
+    route = respx.patch(CONN_RT).mock(return_value=httpx.Response(200, json=RUNTIME))
+    client = create_client(token="tok")
+    resp = client.platform.update_connection_runtime(
+        "c1", "rt1", name="renamed", keep_warm=True, persistent_volume=False
+    )
+    assert resp.error is None
+    body = _json.loads(route.calls.last.request.content)
+    assert body == {"name": "renamed", "keep_warm": True, "persistent_volume": False}
+
+
+@respx.mock
+def test_get_connection_runtime_logs_tail():
+    route = respx.get(f"{CONN_RT}/logs").mock(
+        return_value=httpx.Response(
+            200, json={"entries": [{"timestamp": "2026-11-29T00:00:00Z", "message": "hi"}]}
+        )
+    )
+    client = create_client(token="tok")
+    resp = client.platform.get_connection_runtime_logs("c1", "rt1", tail=50)
+    assert resp.data["entries"][0]["message"] == "hi"
+    assert route.calls.last.request.url.params["tail"] == "50"
+    client.platform.get_connection_runtime_logs("c1", "rt1")
+    assert "tail" not in route.calls.last.request.url.params
+
+
+@respx.mock
+def test_runtime_create_and_connection_create_send_keep_warm_and_volume():
+    import json as _json
+
+    human = respx.post(f"{BASE}/v1/runtimes").mock(return_value=httpx.Response(201, json=RUNTIME))
+    conn = respx.post(f"{BASE}/v1/platform/connections/c1/runtimes").mock(
+        return_value=httpx.Response(201, json=RUNTIME)
+    )
+    update = respx.patch(f"{BASE}/v1/runtimes/rt1").mock(
+        return_value=httpx.Response(200, json=RUNTIME)
+    )
+    client = create_client(token="tok")
+    client.runtimes.create(
+        agent_id="a1", name="bot", preset="medium", keep_warm=True, persistent_volume=True
+    )
+    body = _json.loads(human.calls.last.request.content)
+    assert body["keep_warm"] is True and body["persistent_volume"] is True
+    client.runtimes.update("rt1", keep_warm=False)
+    assert _json.loads(update.calls.last.request.content) == {"keep_warm": False}
+    original = {"name": "bot", "preset": "medium"}
+    client.platform.create_connection_runtime("c1", original, persistent_volume=True)
+    body = _json.loads(conn.calls.last.request.content)
+    assert body == {"name": "bot", "preset": "medium", "persistent_volume": True}
+    assert original == {"name": "bot", "preset": "medium"}

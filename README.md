@@ -484,6 +484,20 @@ runtime = client.runtimes.create(
     shell_access_enabled=True,
 )
 
+# Keep one instance alive between requests, and keep files under /data
+# across restarts and image updates. Both need a preset with at least 1 vCPU
+# (medium or larger); the volume also needs a paid plan.
+runtime = client.runtimes.create(
+    agent_id=agent_id,
+    name="stateful-agent",
+    template="python",
+    preset="medium",
+    keep_warm=True,
+    persistent_volume=True,
+)
+# Changes to either take effect at the next start.
+client.runtimes.update(runtime_id, keep_warm=False)
+
 # List runtimes
 runtimes = client.runtimes.list()
 
@@ -491,6 +505,11 @@ runtimes = client.runtimes.list()
 client.runtimes.start(runtime_id)
 logs = client.runtimes.logs(runtime_id, limit=100)
 client.runtimes.stop(runtime_id)
+
+# The volume is backed by object storage. It suits files, caches and small
+# databases, but it is not a block device: random writes are slow and file
+# locking is not guaranteed. Turning it off keeps the files until the runtime
+# is deleted.
 
 # Interactive shell (human-only, step-up password / passkey / reauth token)
 session = client.runtimes.create_shell_session(runtime_id, password="...")
@@ -634,6 +653,29 @@ print(plan["skipped_drifted"], "agent(s) were hand-edited and would be skipped")
 client.platform.list_fleet_agents(app_id, template_id, limit=100)
 client.platform.pause_fleet(app_id, template_id)
 ```
+
+## v0.61.15: Connection runtime lifecycle
+
+An app can run the full lifecycle of a runtime it created for a connection
+(plt_ auth). Each call returns 404 unless the runtime is listed on the
+connection and lives in the end user's org.
+
+```python
+rt = client.platform.create_connection_runtime(
+    connection_id, {"name": "assistant", "preset": "medium"}, keep_warm=True
+).data
+client.platform.stop_connection_runtime(connection_id, rt["id"])
+client.platform.start_connection_runtime(connection_id, rt["id"])  # 202 while starting
+client.platform.restart_connection_runtime(connection_id, rt["id"])
+client.platform.update_connection_runtime(connection_id, rt["id"], name="assistant-v2")
+logs = client.platform.get_connection_runtime_logs(connection_id, rt["id"], tail=100)
+client.platform.delete_connection_runtime(connection_id, rt["id"])
+```
+
+The app can change the name, `env_public`, idle timeout, startup command, HTTP
+exposure, slug, inbound auth, `keep_warm` and `persistent_volume`. The image,
+source repo and shell settings stay with the end user. Every log read is
+audited in the end user's org.
 
 ## Configuration
 

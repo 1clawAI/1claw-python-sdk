@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.61.15
+
+Connection runtime lifecycle, and two new runtime settings.
+
+- `platform`: `start_connection_runtime`, `stop_connection_runtime`,
+  `restart_connection_runtime`, `update_connection_runtime` (PATCH; name,
+  `env_public`, `idle_timeout_secs`, `startup_command`, `expose_http`, `slug`,
+  `inbound_auth`, `keep_warm`, `persistent_volume`), `get_connection_runtime_logs`
+  (optional `tail`) and `delete_connection_runtime`. All use plt_ auth. Start
+  answers 202 while the runtime is still starting.
+- `platform.create_connection_runtime` takes keyword-only `keep_warm` and
+  `persistent_volume`, merged into `body` (the caller's dict is not modified).
+- `runtimes.create` and `runtimes.update` take `keep_warm` and `persistent_volume`.
+  `keep_warm` keeps one instance alive while the runtime is running.
+  `persistent_volume` mounts `/data`, which survives restarts, redeploys and image
+  updates (paid plans). Both need a preset with at least 1 vCPU, and changes take
+  effect at the next start.
+
 ## 0.61.14
 
 Route fixes. Each of these called a path the API does not serve and got a 404.
