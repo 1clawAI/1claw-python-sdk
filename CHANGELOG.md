@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.61.16
+
+Signed approval receipts.
+
+- `approvals.request(..., challenge=)`: optional base64url, up to 64 bytes
+  decoded, copied unchanged into the signed receipt.
+- `approvals.get_status(id, wait=)`: the agent status poll, now with
+  `risk_tier`, `decided_by`, `decided_at`, `auth_method` and the signed
+  `receipt` once approved or rejected. `wait` (max 30 s) long-polls.
+- `approvals.get(id, wait=)` long-polls the same way.
+
 ## 0.61.15
 
 Connection runtime lifecycle, and two new runtime settings.

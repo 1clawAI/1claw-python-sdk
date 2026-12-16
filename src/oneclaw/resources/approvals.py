@@ -24,8 +24,14 @@ class ApprovalsResource:
         summary: str,
         reason: str | None = None,
         risk_tier: int | None = None,
+        challenge: str | None = None,
     ) -> OneclawResponse[Any]:
-        """Create a pending approval request (agent-only)."""
+        """Create a pending approval request (agent-only).
+
+        ``challenge``: optional base64url (no padding), up to 64 bytes decoded,
+        for example sha256 of the statement being approved. It is copied
+        unchanged into the signed receipt.
+        """
         body: dict[str, Any] = {
             "action": action,
             "target_type": target_type,
@@ -36,6 +42,8 @@ class ApprovalsResource:
             body["reason"] = reason
         if risk_tier is not None:
             body["risk_tier"] = risk_tier
+        if challenge is not None:
+            body["challenge"] = challenge
         return self._http.request("POST", "/v1/approvals/request", body=body)
 
     def list(self, status: str | None = None) -> OneclawResponse[Any]:
@@ -43,9 +51,19 @@ class ApprovalsResource:
         query = {"status": status} if status else None
         return self._http.request("GET", "/v1/approvals", query=query)
 
-    def get(self, approval_id: str) -> OneclawResponse[Any]:
-        """Get an approval request by ID."""
-        return self._http.request("GET", f"/v1/approvals/{approval_id}")
+    def get(self, approval_id: str, wait: int | None = None) -> OneclawResponse[Any]:
+        """Get an approval request by ID. ``wait`` (seconds, max 30) long-polls
+        until it is no longer pending."""
+        query = {"wait": str(min(30, max(0, wait)))} if wait else None
+        return self._http.request("GET", f"/v1/approvals/{approval_id}", query=query)
+
+    def get_status(self, approval_id: str, wait: int | None = None) -> OneclawResponse[Any]:
+        """Approval status (agent-only), with ``risk_tier``, ``decided_by``,
+        ``decided_at`` and, once approved or rejected, the signed ``receipt``
+        (verify offline against /.well-known/approval-receipt-keys.json).
+        ``wait`` (seconds, max 30) long-polls until it is decided."""
+        query = {"wait": str(min(30, max(0, wait)))} if wait else None
+        return self._http.request("GET", f"/v1/approvals/{approval_id}/status", query=query)
 
     def cancel(self, approval_id: str, reason: str | None = None) -> OneclawResponse[Any]:
         """Withdraw a pending approval (vault >= 0.61.28). Callable by the requesting
