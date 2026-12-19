@@ -1,6 +1,8 @@
 """Tests for the OneclawClient."""
 
 
+import json
+
 import httpx
 import pytest
 import respx
@@ -381,3 +383,18 @@ def test_runtime_logs_sends_tail_and_unlock_sends_the_confirm_header() -> None:
     assert unlock.calls[0].request.headers["X-Auth-Confirm"] == "pw"
     assert logs.calls[0].request.url.params["tail"] == "50"
     assert logs.calls[1].request.url.params["tail"] == "20"
+
+
+@respx.mock
+@pytest.mark.parametrize("kwarg", ["token_mint", "token_address"])
+def test_treasury_send_token_mint(kwarg):
+    route = respx.post(f"{BASE}/v1/treasury/wallets/ethereum/send").mock(
+        return_value=httpx.Response(200, json={"tx_hash": "0xabc"})
+    )
+    client = create_client(token="tok")
+    client.treasury_wallets.send(
+        "ethereum", to="0x1234", value="1000000", password="pw", **{kwarg: "0xtoken"},
+    )
+    body = json.loads(route.calls.last.request.content)
+    assert body["token_mint"] == "0xtoken"
+    assert "token_address" not in body
