@@ -62,6 +62,8 @@ class TreasuryWalletsResource:
             body["gasless"] = gasless
         if token_mint is None:
             token_mint = token_address
+        elif token_address is not None and token_address != token_mint:
+            raise ValueError("token_mint and token_address name different tokens; pass one")
         if token_mint is not None:
             body["token_mint"] = token_mint
         return self._http.request(

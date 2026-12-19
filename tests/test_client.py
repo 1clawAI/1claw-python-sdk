@@ -398,3 +398,27 @@ def test_treasury_send_token_mint(kwarg):
     body = json.loads(route.calls.last.request.content)
     assert body["token_mint"] == "0xtoken"
     assert "token_address" not in body
+
+
+@respx.mock
+def test_treasury_send_without_token_is_native():
+    route = respx.post(f"{BASE}/v1/treasury/wallets/ethereum/send").mock(
+        return_value=httpx.Response(200, json={"tx_hash": "0xabc"})
+    )
+    client = create_client(token="tok")
+    client.treasury_wallets.send("ethereum", to="0x1234", value="1000000", password="pw")
+    body = json.loads(route.calls.last.request.content)
+    assert "token_mint" not in body
+    assert "token_address" not in body
+
+
+@respx.mock
+def test_treasury_send_rejects_conflicting_token_names():
+    route = respx.post(f"{BASE}/v1/treasury/wallets/ethereum/send")
+    client = create_client(token="tok")
+    with pytest.raises(ValueError):
+        client.treasury_wallets.send(
+            "ethereum", to="0x1234", value="1000000", password="pw",
+            token_mint="0xaaa", token_address="0xbbb",
+        )
+    assert not route.called
