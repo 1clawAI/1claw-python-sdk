@@ -47,16 +47,25 @@ class TreasuryWalletsResource:
         password: str,
         data: str | None = None,
         gasless: bool | None = None,
+        token_mint: str | None = None,
         token_address: str | None = None,
     ) -> OneclawResponse[Any]:
-        """Send native currency or ERC-20 tokens (requires password re-auth)."""
+        """Send native currency or tokens (requires password re-auth).
+
+        ``token_mint`` is the ERC-20 contract, SPL mint or TRC-20 contract; omit it
+        for a native transfer. ``token_address`` is an older name for it.
+        """
         body: dict[str, Any] = {"to": to, "value": value}
         if data is not None:
             body["data"] = data
         if gasless is not None:
             body["gasless"] = gasless
-        if token_address is not None:
-            body["token_address"] = token_address
+        if token_mint is None:
+            token_mint = token_address
+        elif token_address is not None and token_address != token_mint:
+            raise ValueError("token_mint and token_address name different tokens; pass one")
+        if token_mint is not None:
+            body["token_mint"] = token_mint
         return self._http.request(
             "POST",
             f"/v1/treasury/wallets/{chain}/send",
