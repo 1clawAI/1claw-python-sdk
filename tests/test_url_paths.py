@@ -22,7 +22,7 @@ CALLS = [
 @respx.mock
 def test_secret_path_is_encoded(method, args, route, suffix):
     sent = respx.route().mock(return_value=httpx.Response(200, json={}))
-    client = create_client(token="tok")
+    client = create_client(token="tok")  # nosec B106
     getattr(client.secrets, method)("v1", "api keys/a?b#c%2F", *args)
     expected = f"/v1/vaults/v1/{route}/api%20keys/a%3Fb%23c%252F{suffix}"
     assert sent.calls.last.request.url.raw_path == expected.encode()
@@ -33,7 +33,7 @@ def test_secret_path_is_encoded(method, args, route, suffix):
 @respx.mock
 def test_dot_segments_are_refused(path, method, args, route, suffix):
     sent = respx.route().mock(return_value=httpx.Response(200, json={}))
-    client = create_client(token="tok")
+    client = create_client(token="tok")  # nosec B106
     with pytest.raises(ValueError):
         getattr(client.secrets, method)("v1", path, *args)
     assert not sent.called
@@ -58,7 +58,7 @@ NAMED = [
 
 
 def _call(resource, method, args, name):
-    client = create_client(token="tok")
+    client = create_client(token="tok")  # nosec B106
     getattr(getattr(client, resource), method)(*[name if a is NAME else a for a in args])
 
 
