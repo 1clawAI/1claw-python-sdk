@@ -1,0 +1,44 @@
+"""Requests sent the way the API spec describes them."""
+
+import json
+
+import httpx
+import pytest
+import respx
+
+from oneclaw import create_client
+
+BASE = "https://api.1claw.co"
+
+
+def _send(method, path, call):
+    route = respx.route(method=method, url__startswith=f"{BASE}{path}").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    call(create_client(token="tok"))
+    return route.calls.last.request
+
+
+def _body(request):
+    return json.loads(request.content)
+
+
+@respx.mock
+def test_subscribe_sends_the_tier():
+    sent = _send("POST", "/v1/billing/subscribe", lambda c: c.billing.subscribe("team", "annual"))
+    assert _body(sent) == {"tier": "team", "interval": "annual"}
+
+
+@respx.mock
+def test_credit_topup_sends_dollars():
+    sent = _send(
+        "POST", "/v1/billing/credits/topup", lambda c: c.billing.credit_topup(amount_usd=25)
+    )
+    assert _body(sent) == {"amount_usd": 25}
+
+
+@respx.mock
+def test_credit_topup_refuses_the_old_cents_argument():
+    client = create_client(token="tok")
+    with pytest.raises(TypeError):
+        client.billing.credit_topup(500)

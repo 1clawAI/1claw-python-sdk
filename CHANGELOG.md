@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking:** `billing.subscribe(tier, interval)` replaces `price_id`, which the
+  API does not accept, so the call could not succeed.
+- **Breaking:** `billing.credit_topup(amount_usd=)` replaces `amount_cents`. It is
+  keyword-only, so an old call raises instead of reading cents as dollars.
+
 ## 0.61.16
 
 Signed approval receipts.
