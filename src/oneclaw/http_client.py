@@ -82,8 +82,13 @@ class HttpClient:
         query: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
         skip_auth: bool = False,
+        long_poll_secs: int = 0,
     ) -> OneclawResponse[Any]:
-        """Perform a typed request and return an :class:`OneclawResponse` envelope."""
+        """Perform a typed request and return an :class:`OneclawResponse` envelope.
+
+        ``long_poll_secs`` is how long the server may hold the request open; it
+        is added to the client's timeout.
+        """
         if not skip_auth:
             self._ensure_token()
 
@@ -108,6 +113,9 @@ class HttpClient:
                 json=body if body is not None else None,
                 params=cleaned_query,
                 headers=req_headers,
+                timeout=(
+                    self._timeout + long_poll_secs if long_poll_secs else httpx.USE_CLIENT_DEFAULT
+                ),
             )
         except httpx.HTTPError as exc:
             return OneclawResponse(

@@ -19,16 +19,15 @@ class BillingResource:
         """Get the current subscription, usage, and credit summary."""
         return self._http.request("GET", "/v1/billing/subscription")
 
-    def subscribe(
-        self, price_id: str | None = None, interval: str | None = None
-    ) -> OneclawResponse[Any]:
-        """Create a Stripe Checkout session for a subscription."""
-        body: dict[str, Any] = {}
-        if price_id:
-            body["price_id"] = price_id
-        if interval:
-            body["interval"] = interval
-        return self._http.request("POST", "/v1/billing/subscribe", body=body)
+    def subscribe(self, tier: str, interval: str) -> OneclawResponse[Any]:
+        """Create a Stripe Checkout session for a subscription.
+
+        ``tier`` is ``pro``, ``team`` or ``business``; ``interval`` is
+        ``monthly`` or ``annual``.
+        """
+        return self._http.request(
+            "POST", "/v1/billing/subscribe", body={"tier": tier, "interval": interval}
+        )
 
     def portal(self) -> OneclawResponse[Any]:
         """Get a Stripe Customer Portal URL."""
@@ -42,12 +41,15 @@ class BillingResource:
         """Get the credit transaction ledger."""
         return self._http.request("GET", "/v1/billing/credits/transactions")
 
-    def credit_topup(self, amount_cents: int) -> OneclawResponse[Any]:
-        """Create a Stripe Checkout session for a credit top-up."""
+    def credit_topup(self, *, amount_usd: int) -> OneclawResponse[Any]:
+        """Create a Stripe Checkout session for a credit top-up.
+
+        ``amount_usd`` is whole dollars, from 5 to 1000.
+        """
         return self._http.request(
             "POST",
             "/v1/billing/credits/topup",
-            body={"amount_cents": amount_cents},
+            body={"amount_usd": amount_usd},
         )
 
     def set_overage_method(self, method: str) -> OneclawResponse[Any]:

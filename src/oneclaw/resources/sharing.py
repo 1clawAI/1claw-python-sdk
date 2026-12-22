@@ -76,13 +76,15 @@ class SharingResource:
         return self.revoke(share_id)
 
     def access(self, share_id: str, passphrase: str | None = None) -> OneclawResponse[Any]:
-        """Read a shared secret (``GET /v1/share/{share_id}``).
+        """Read a shared secret (``/v1/share/{share_id}``).
 
         Link shares need no auth. Shares targeted at a user or agent need the
-        recipient's token, which is sent when the client has one. The
-        passphrase goes in the request body, never the query string.
+        recipient's token, which is sent when the client has one. With a
+        passphrase this is a ``POST``, which carries it in the body: many
+        proxies drop the body of a ``GET``.
         """
-        body: dict[str, Any] | None = None
         if passphrase:
-            body = {"passphrase": passphrase}
-        return self._http.request("GET", f"/v1/share/{share_id}", body=body)
+            return self._http.request(
+                "POST", f"/v1/share/{share_id}", body={"passphrase": passphrase}
+            )
+        return self._http.request("GET", f"/v1/share/{share_id}")

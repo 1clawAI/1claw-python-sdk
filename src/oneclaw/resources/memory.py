@@ -3,10 +3,19 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
+from urllib.parse import quote
 
 if TYPE_CHECKING:
     from oneclaw.http_client import HttpClient
     from oneclaw.types import OneclawResponse
+
+
+def _segment(name: str) -> str:
+    """Encode a namespace or key as one path segment."""
+    # Dot segments are resolved as "this folder" and "parent folder" even when encoded.
+    if name in (".", ".."):
+        raise ValueError(f"{name!r} cannot be used as a memory namespace or key")
+    return quote(name, safe="")
 
 
 class MemoryResource:
@@ -31,7 +40,7 @@ class MemoryResource:
             body["ttl_secs"] = ttl_secs
         return self._http.request(
             "PUT",
-            f"/v1/agents/{agent_id}/memory/{namespace}/{key}",
+            f"/v1/agents/{agent_id}/memory/{_segment(namespace)}/{_segment(key)}",
             body=body,
         )
 
@@ -42,19 +51,19 @@ class MemoryResource:
         """Get a specific memory entry."""
         return self._http.request(
             "GET",
-            f"/v1/agents/{agent_id}/memory/{namespace}/{key}",
+            f"/v1/agents/{agent_id}/memory/{_segment(namespace)}/{_segment(key)}",
         )
 
     def delete(self, agent_id: str, namespace: str, key: str) -> OneclawResponse[Any]:
         """Delete a memory entry."""
         return self._http.request(
             "DELETE",
-            f"/v1/agents/{agent_id}/memory/{namespace}/{key}",
+            f"/v1/agents/{agent_id}/memory/{_segment(namespace)}/{_segment(key)}",
         )
 
     def list(self, agent_id: str, namespace: str) -> OneclawResponse[Any]:
         """List entries in a namespace."""
-        return self._http.request("GET", f"/v1/agents/{agent_id}/memory/{namespace}")
+        return self._http.request("GET", f"/v1/agents/{agent_id}/memory/{_segment(namespace)}")
 
     def list_namespaces(self, agent_id: str) -> OneclawResponse[Any]:
         """List namespaces for an agent."""
@@ -82,5 +91,5 @@ class MemoryResource:
         """Delete an entire namespace."""
         return self._http.request(
             "DELETE",
-            f"/v1/agents/{agent_id}/memory/{namespace}",
+            f"/v1/agents/{agent_id}/memory/{_segment(namespace)}",
         )
