@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Secret paths are percent-encoded, so `?`, `#` and `%` stay part of the name
+  where they used to change which secret was addressed. A path with a `.` or `..`
+  segment raises `ValueError`.
+
 ## 0.61.16
 
 Signed approval receipts.
