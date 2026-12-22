@@ -10,6 +10,8 @@
   reads. `custody_mode` is renamed and `providers` is gone.
 - **Breaking:** `treasury.add_signer` now requires `signer_type` and `signer_id`,
   and `treasury.remove_signer` takes the signer's UUID, not its address.
+- `sharing.access` with a passphrase now sends a `POST`. It sent the passphrase in
+  the body of a `GET`, where the API does not read it.
 
 ## 0.61.16
 

@@ -66,3 +66,15 @@ def test_remove_signer_takes_the_signer_id():
         "DELETE", "/v1/treasury/t1/signers/", lambda c: c.treasury.remove_signer("t1", signer_id="s1")
     )
     assert sent.url.path == "/v1/treasury/t1/signers/s1"
+
+
+@respx.mock
+def test_share_passphrase_is_posted():
+    sent = _send("POST", "/v1/share/s1", lambda c: c.sharing.access("s1", passphrase="p\u00e4ss"))
+    assert _body(sent) == {"passphrase": "p\u00e4ss"}
+
+
+@respx.mock
+def test_share_without_a_passphrase_is_a_get():
+    sent = _send("GET", "/v1/share/s1", lambda c: c.sharing.access("s1"))
+    assert sent.content == b""

@@ -240,7 +240,7 @@ def test_sharing_routes_match_the_api():
         return_value=httpx.Response(200, json={"shares": []})
     )
     revoke = respx.delete(f"{BASE}/v1/share/sh1").mock(return_value=httpx.Response(204))
-    access = respx.get(f"{BASE}/v1/share/sh1").mock(
+    access = respx.post(f"{BASE}/v1/share/sh1").mock(
         return_value=httpx.Response(200, json={"value": "x"})
     )
     client = create_client(token="tok")
