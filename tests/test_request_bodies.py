@@ -48,3 +48,21 @@ def test_credit_topup_refuses_the_old_cents_argument():
 def test_enable_mpc_sends_mpc_custody():
     sent = _send("POST", "/v1/vaults/v1/mpc", lambda c: c.vaults.enable_mpc("v1", "2-of-3"))
     assert _body(sent) == {"mpc_custody": "2-of-3"}
+
+
+@respx.mock
+def test_add_signer_sends_who_the_signer_is():
+    sent = _send(
+        "POST",
+        "/v1/treasury/t1/signers",
+        lambda c: c.treasury.add_signer("t1", "0xabc", signer_type="agent", signer_id="a1"),
+    )
+    assert _body(sent) == {"signer_address": "0xabc", "signer_type": "agent", "signer_id": "a1"}
+
+
+@respx.mock
+def test_remove_signer_takes_the_signer_id():
+    sent = _send(
+        "DELETE", "/v1/treasury/t1/signers/", lambda c: c.treasury.remove_signer("t1", signer_id="s1")
+    )
+    assert sent.url.path == "/v1/treasury/t1/signers/s1"

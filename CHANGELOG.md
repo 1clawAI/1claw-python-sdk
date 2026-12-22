@@ -8,6 +8,8 @@
   keyword-only, so an old call raises instead of reading cents as dollars.
 - **Breaking:** `vaults.enable_mpc(vault_id, mpc_custody)` sends the field the API
   reads. `custody_mode` is renamed and `providers` is gone.
+- **Breaking:** `treasury.add_signer` now requires `signer_type` and `signer_id`,
+  and `treasury.remove_signer` takes the signer's UUID, not its address.
 
 ## 0.61.16
 
