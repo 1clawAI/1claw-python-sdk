@@ -12,6 +12,8 @@
   and `treasury.remove_signer` takes the signer's UUID, not its address.
 - `sharing.access` with a passphrase now sends a `POST`. It sent the passphrase in
   the body of a `GET`, where the API does not read it.
+- `approvals.get(wait=)` and `get_status(wait=)` add the wait to the client's
+  timeout, so a 30 s long-poll no longer times out on the default 30 s.
 
 ## 0.61.16
 

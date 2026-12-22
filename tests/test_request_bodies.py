@@ -78,3 +78,12 @@ def test_share_passphrase_is_posted():
 def test_share_without_a_passphrase_is_a_get():
     sent = _send("GET", "/v1/share/s1", lambda c: c.sharing.access("s1"))
     assert sent.content == b""
+
+
+@pytest.mark.parametrize("method", ["get", "get_status"])
+@respx.mock
+def test_long_poll_outlasts_the_wait(method):
+    sent = _send(
+        "GET", "/v1/approvals/p1", lambda c: getattr(c.approvals, method)("p1", wait=30)
+    )
+    assert sent.extensions["timeout"]["read"] == 60.0

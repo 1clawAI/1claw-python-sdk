@@ -54,16 +54,19 @@ class ApprovalsResource:
     def get(self, approval_id: str, wait: int | None = None) -> OneclawResponse[Any]:
         """Get an approval request by ID. ``wait`` (seconds, max 30) long-polls
         until it is no longer pending."""
-        query = {"wait": str(min(30, max(0, wait)))} if wait else None
-        return self._http.request("GET", f"/v1/approvals/{approval_id}", query=query)
+        return self._long_poll(f"/v1/approvals/{approval_id}", wait)
 
     def get_status(self, approval_id: str, wait: int | None = None) -> OneclawResponse[Any]:
         """Approval status (agent-only), with ``risk_tier``, ``decided_by``,
         ``decided_at`` and, once approved or rejected, the signed ``receipt``
         (verify offline against /.well-known/approval-receipt-keys.json).
         ``wait`` (seconds, max 30) long-polls until it is decided."""
-        query = {"wait": str(min(30, max(0, wait)))} if wait else None
-        return self._http.request("GET", f"/v1/approvals/{approval_id}/status", query=query)
+        return self._long_poll(f"/v1/approvals/{approval_id}/status", wait)
+
+    def _long_poll(self, path: str, wait: int | None) -> OneclawResponse[Any]:
+        secs = min(30, max(0, wait or 0))
+        query = {"wait": str(secs)} if wait else None
+        return self._http.request("GET", path, query=query, long_poll_secs=secs)
 
     def cancel(self, approval_id: str, reason: str | None = None) -> OneclawResponse[Any]:
         """Withdraw a pending approval (vault >= 0.61.28). Callable by the requesting
