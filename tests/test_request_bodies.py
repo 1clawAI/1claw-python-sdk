@@ -15,7 +15,7 @@ def _send(method, path, call):
     route = respx.route(method=method, url__startswith=f"{BASE}{path}").mock(
         return_value=httpx.Response(200, json={})
     )
-    call(create_client(token="tok"))
+    call(create_client(token="tok"))  # nosec B106
     return route.calls.last.request
 
 
@@ -39,9 +39,10 @@ def test_credit_topup_sends_dollars():
 
 @respx.mock
 def test_credit_topup_refuses_the_old_cents_argument():
-    client = create_client(token="tok")
+    client = create_client(token="tok")  # nosec B106
     with pytest.raises(TypeError):
-        client.billing.credit_topup(500)
+        # The old positional call, which has to fail.
+        client.billing.credit_topup(500)  # pylint: disable=missing-kwoa,too-many-function-args
 
 
 @respx.mock
@@ -63,15 +64,21 @@ def test_add_signer_sends_who_the_signer_is():
 @respx.mock
 def test_remove_signer_takes_the_signer_id():
     sent = _send(
-        "DELETE", "/v1/treasury/t1/signers/", lambda c: c.treasury.remove_signer("t1", signer_id="s1")
+        "DELETE",
+        "/v1/treasury/t1/signers/",
+        lambda c: c.treasury.remove_signer("t1", signer_id="s1"),
     )
     assert sent.url.path == "/v1/treasury/t1/signers/s1"
 
 
 @respx.mock
 def test_share_passphrase_is_posted():
-    sent = _send("POST", "/v1/share/s1", lambda c: c.sharing.access("s1", passphrase="p\u00e4ss"))
-    assert _body(sent) == {"passphrase": "p\u00e4ss"}
+    sent = _send(
+        "POST",
+        "/v1/share/s1",
+        lambda c: c.sharing.access("s1", passphrase="p\u00e4ss"),  # nosec B106
+    )
+    assert _body(sent) == {"passphrase": "p\u00e4ss"}  # nosec B105
 
 
 @respx.mock
