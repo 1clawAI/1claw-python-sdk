@@ -14,6 +14,8 @@
   the body of a `GET`, where the API does not read it.
 - `approvals.get(wait=)` and `get_status(wait=)` add the wait to the client's
   timeout, so a 30 s long-poll no longer times out on the default 30 s.
+- `memory` percent-encodes namespaces and keys, so `?`, `#` and `/` stay part of the
+  name. `.` and `..` raise `ValueError`.
 
 ## 0.61.16
 

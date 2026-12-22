@@ -87,3 +87,17 @@ def test_long_poll_outlasts_the_wait(method):
         "GET", "/v1/approvals/p1", lambda c: getattr(c.approvals, method)("p1", wait=30)
     )
     assert sent.extensions["timeout"]["read"] == 60.0
+
+
+@respx.mock
+def test_memory_names_are_encoded():
+    sent = _send("GET", "/v1/agents/a1/memory/", lambda c: c.memory.get("a1", "n s", "a?b#c/d"))
+    assert sent.url.raw_path == b"/v1/agents/a1/memory/n%20s/a%3Fb%23c%2Fd"
+
+
+@pytest.mark.parametrize("key", [".", ".."])
+@respx.mock
+def test_memory_refuses_dot_segments(key):
+    client = create_client(token="tok")
+    with pytest.raises(ValueError):
+        client.memory.delete("a1", "notes", key)
