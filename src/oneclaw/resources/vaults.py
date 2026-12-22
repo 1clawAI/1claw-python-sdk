@@ -52,17 +52,11 @@ class VaultResource:
         """Disable CMEK on a vault."""
         return self._http.request("DELETE", f"/v1/vaults/{vault_id}/cmek")
 
-    def enable_mpc(
-        self,
-        vault_id: str,
-        custody_mode: str,
-        providers: builtins.list[str] | None = None,
-    ) -> OneclawResponse[Any]:
-        """Enable Multi-Party Computation on a vault."""
-        body: dict[str, Any] = {"custody_mode": custody_mode}
-        if providers:
-            body["providers"] = providers
-        return self._http.request("POST", f"/v1/vaults/{vault_id}/mpc", body=body)
+    def enable_mpc(self, vault_id: str, mpc_custody: str) -> OneclawResponse[Any]:
+        """Enable Multi-Party Computation on a vault (``mpc_custody``: e.g. ``"2-of-3"``)."""
+        return self._http.request(
+            "POST", f"/v1/vaults/{vault_id}/mpc", body={"mpc_custody": mpc_custody}
+        )
 
     def rotate_cmek(
         self,

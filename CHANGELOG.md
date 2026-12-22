@@ -6,6 +6,8 @@
   API does not accept, so the call could not succeed.
 - **Breaking:** `billing.credit_topup(amount_usd=)` replaces `amount_cents`. It is
   keyword-only, so an old call raises instead of reading cents as dollars.
+- **Breaking:** `vaults.enable_mpc(vault_id, mpc_custody)` sends the field the API
+  reads. `custody_mode` is renamed and `providers` is gone.
 
 ## 0.61.16
 

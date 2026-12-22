@@ -42,3 +42,9 @@ def test_credit_topup_refuses_the_old_cents_argument():
     client = create_client(token="tok")
     with pytest.raises(TypeError):
         client.billing.credit_topup(500)
+
+
+@respx.mock
+def test_enable_mpc_sends_mpc_custody():
+    sent = _send("POST", "/v1/vaults/v1/mpc", lambda c: c.vaults.enable_mpc("v1", "2-of-3"))
+    assert _body(sent) == {"mpc_custody": "2-of-3"}
