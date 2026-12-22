@@ -5,6 +5,9 @@
 - Secret paths are percent-encoded, so `?`, `#` and `%` stay part of the name
   where they used to change which secret was addressed. A path with a `.` or `..`
   segment raises `ValueError`.
+- `env_vars` keys and environment slugs, and the namespaces and keys of platform
+  connection memory, are encoded the same way. A `/` in one of these is encoded too,
+  and a name that is `.` or `..` raises `ValueError`.
 
 ## 0.61.16
 

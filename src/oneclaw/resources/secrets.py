@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
-from urllib.parse import quote
+
+from oneclaw._paths import encode_segment
 
 if TYPE_CHECKING:
     from oneclaw.http_client import HttpClient
@@ -12,11 +13,7 @@ if TYPE_CHECKING:
 
 def _encode_path(key: str) -> str:
     """Encode a secret path for a URL, keeping ``/`` between its segments."""
-    segments = key.split("/")
-    # The HTTP client resolves these into a parent path, which can name another vault.
-    if "." in segments or ".." in segments:
-        raise ValueError(f'secret path {key!r} cannot contain "." or ".." segments')
-    return "/".join(quote(segment, safe="") for segment in segments)
+    return "/".join(encode_segment(segment) for segment in key.split("/"))
 
 
 class SecretsResource:

@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
+from oneclaw._paths import encode_segment
+
 if TYPE_CHECKING:
     from oneclaw.http_client import HttpClient
     from oneclaw.types import OneclawResponse
@@ -69,7 +71,7 @@ class EnvVarsResource:
             query["git_branch"] = git_branch
         return self._http.request(
             "GET",
-            f"/v1/vaults/{vault_id}/env-vars/{key}",
+            f"/v1/vaults/{vault_id}/env-vars/{encode_segment(key)}",
             query=query or None,
         )
 
@@ -102,7 +104,7 @@ class EnvVarsResource:
             query["git_branch"] = git_branch
         return self._http.request(
             "PATCH",
-            f"/v1/vaults/{vault_id}/env-vars/{key}",
+            f"/v1/vaults/{vault_id}/env-vars/{encode_segment(key)}",
             body=body,
             query=query or None,
         )
@@ -123,7 +125,7 @@ class EnvVarsResource:
             query["git_branch"] = git_branch
         return self._http.request(
             "DELETE",
-            f"/v1/vaults/{vault_id}/env-vars/{key}",
+            f"/v1/vaults/{vault_id}/env-vars/{encode_segment(key)}",
             query=query or None,
         )
 
@@ -178,5 +180,5 @@ class EnvVarsResource:
         """Delete a custom environment from a vault."""
         return self._http.request(
             "DELETE",
-            f"/v1/vaults/{vault_id}/environments/{slug}",
+            f"/v1/vaults/{vault_id}/environments/{encode_segment(slug)}",
         )
