@@ -80,6 +80,12 @@ def test_share_without_a_passphrase_is_a_get():
     assert sent.content == b""
 
 
+@respx.mock
+def test_public_directory_sends_per_page():
+    sent = _send("GET", "/v1/agents/directory", lambda c: c.discovery.directory(page_size=5))
+    assert dict(sent.url.params) == {"per_page": "5"}
+
+
 @pytest.mark.parametrize("method", ["get", "get_status"])
 @respx.mock
 def test_long_poll_outlasts_the_wait(method):
