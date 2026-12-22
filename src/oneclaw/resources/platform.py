@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from oneclaw._paths import encode_segment
+
 if TYPE_CHECKING:
     from oneclaw.http_client import HttpClient
     from oneclaw.types import OneclawResponse
@@ -723,7 +725,8 @@ class PlatformResource:
         query = {"agent_id": agent_id} if agent_id else None
         return self._http.request(
             "GET",
-            f"/v1/platform/connections/{connection_id}/memory/{namespace}/{key}",
+            f"/v1/platform/connections/{connection_id}/memory"
+            f"/{encode_segment(namespace)}/{encode_segment(key)}",
             query=query,
         )
 
@@ -740,7 +743,8 @@ class PlatformResource:
         query = {"agent_id": agent_id} if agent_id else None
         return self._http.request(
             "PUT",
-            f"/v1/platform/connections/{connection_id}/memory/{namespace}/{key}",
+            f"/v1/platform/connections/{connection_id}/memory"
+            f"/{encode_segment(namespace)}/{encode_segment(key)}",
             body=body,
             query=query,
         )
@@ -757,7 +761,8 @@ class PlatformResource:
         query = {"agent_id": agent_id} if agent_id else None
         return self._http.request(
             "DELETE",
-            f"/v1/platform/connections/{connection_id}/memory/{namespace}/{key}",
+            f"/v1/platform/connections/{connection_id}/memory"
+            f"/{encode_segment(namespace)}/{encode_segment(key)}",
             query=query,
         )
 
