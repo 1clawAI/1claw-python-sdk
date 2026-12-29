@@ -157,8 +157,7 @@ class EnableCmekRequest:
 
 @dataclass
 class EnableMpcRequest:
-    custody_mode: str
-    providers: list[str] | None = None
+    mpc_custody: str
 
 
 @dataclass
