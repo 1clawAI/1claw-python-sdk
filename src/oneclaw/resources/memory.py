@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from oneclaw._paths import encode_segment
+
 if TYPE_CHECKING:
     from oneclaw.http_client import HttpClient
     from oneclaw.types import OneclawResponse
@@ -31,7 +33,7 @@ class MemoryResource:
             body["ttl_secs"] = ttl_secs
         return self._http.request(
             "PUT",
-            f"/v1/agents/{agent_id}/memory/{namespace}/{key}",
+            f"/v1/agents/{agent_id}/memory/{encode_segment(namespace)}/{encode_segment(key)}",
             body=body,
         )
 
@@ -42,19 +44,21 @@ class MemoryResource:
         """Get a specific memory entry."""
         return self._http.request(
             "GET",
-            f"/v1/agents/{agent_id}/memory/{namespace}/{key}",
+            f"/v1/agents/{agent_id}/memory/{encode_segment(namespace)}/{encode_segment(key)}",
         )
 
     def delete(self, agent_id: str, namespace: str, key: str) -> OneclawResponse[Any]:
         """Delete a memory entry."""
         return self._http.request(
             "DELETE",
-            f"/v1/agents/{agent_id}/memory/{namespace}/{key}",
+            f"/v1/agents/{agent_id}/memory/{encode_segment(namespace)}/{encode_segment(key)}",
         )
 
     def list(self, agent_id: str, namespace: str) -> OneclawResponse[Any]:
         """List entries in a namespace."""
-        return self._http.request("GET", f"/v1/agents/{agent_id}/memory/{namespace}")
+        return self._http.request(
+            "GET", f"/v1/agents/{agent_id}/memory/{encode_segment(namespace)}"
+        )
 
     def list_namespaces(self, agent_id: str) -> OneclawResponse[Any]:
         """List namespaces for an agent."""
@@ -82,5 +86,5 @@ class MemoryResource:
         """Delete an entire namespace."""
         return self._http.request(
             "DELETE",
-            f"/v1/agents/{agent_id}/memory/{namespace}",
+            f"/v1/agents/{agent_id}/memory/{encode_segment(namespace)}",
         )

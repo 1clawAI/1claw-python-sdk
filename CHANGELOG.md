@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **Breaking:** `billing.subscribe(tier, interval)` replaces `price_id`, which the
+  API does not accept, so the call could not succeed.
+- **Breaking:** `billing.credit_topup(amount_usd=)` replaces `amount_cents`. It is
+  keyword-only, so an old call raises instead of reading cents as dollars.
+- **Breaking:** `vaults.enable_mpc(vault_id, mpc_custody)` sends the field the API
+  reads. `custody_mode` is renamed and `providers` is gone.
+- **Breaking:** `treasury.add_signer` now requires `signer_type` and `signer_id`,
+  and `treasury.remove_signer` takes the signer's UUID, not its address.
+- `sharing.access` with a passphrase now sends a `POST`. It sent the passphrase in
+  the body of a `GET`, where the API does not read it.
+- `approvals.get(wait=)` and `get_status(wait=)` add the wait to the client's
+  timeout, so a 30 s long-poll no longer times out on the default 30 s.
+- `discovery.directory(page_size=)` sends `per_page`, the name the API reads.
+- `memory` percent-encodes namespaces and keys, so `?`, `#` and `/` stay part of the
+  name. `.` and `..` raise `ValueError`.
 - Secret paths are percent-encoded, so `?`, `#` and `%` stay part of the name
   where they used to change which secret was addressed. A path with a `.` or `..`
   segment raises `ValueError`.

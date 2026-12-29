@@ -55,17 +55,27 @@ class TreasuryResource:
         """Delete a treasury."""
         return self._http.request("DELETE", f"/v1/treasury/{treasury_id}")
 
-    def add_signer(self, treasury_id: str, signer_address: str) -> OneclawResponse[Any]:
-        """Add a signer to a treasury."""
+    def add_signer(
+        self, treasury_id: str, signer_address: str, *, signer_type: str, signer_id: str
+    ) -> OneclawResponse[Any]:
+        """Add a signer to a treasury.
+
+        ``signer_type`` is ``user`` or ``agent``, and ``signer_id`` is that
+        user's or agent's UUID.
+        """
         return self._http.request(
             "POST",
             f"/v1/treasury/{treasury_id}/signers",
-            body={"signer_address": signer_address},
+            body={
+                "signer_address": signer_address,
+                "signer_type": signer_type,
+                "signer_id": signer_id,
+            },
         )
 
-    def remove_signer(self, treasury_id: str, signer_address: str) -> OneclawResponse[Any]:
-        """Remove a signer from a treasury."""
-        return self._http.request("DELETE", f"/v1/treasury/{treasury_id}/signers/{signer_address}")
+    def remove_signer(self, treasury_id: str, signer_id: str) -> OneclawResponse[Any]:
+        """Remove a signer from a treasury, by the signer's UUID."""
+        return self._http.request("DELETE", f"/v1/treasury/{treasury_id}/signers/{signer_id}")
 
     def request_access(self, treasury_id: str, reason: str | None = None) -> OneclawResponse[Any]:
         """Request access to a treasury (agent-only)."""

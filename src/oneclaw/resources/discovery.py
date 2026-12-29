@@ -36,7 +36,7 @@ class DiscoveryResource:
         if page is not None:
             params["page"] = page
         if page_size is not None:
-            params["page_size"] = page_size
+            params["per_page"] = page_size
         return self._http.request(
             "GET", "/v1/agents/directory", query=params or None, skip_auth=True
         )
