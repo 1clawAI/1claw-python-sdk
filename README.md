@@ -19,11 +19,12 @@ If you're using LangChain or CrewAI, consider [`langchain-1claw`](https://pypi.o
 Agent types include `tx_approval_policy`, `typed_data_policy`, `simulation_failure_policy`, `raw_signing_policy`, extended guardrails (`tx_block_unlimited_approvals`, USD caps, per-recipient limits), and `auto_suspended`. Matching transactions return **202** `awaiting_approval`; approve via `client.approvals.decide()`.
 
 ```python
-await client.agents.update(agent_id, UpdateAgentRequest(
+client.agents.update(
+    agent_id,
     tx_approval_policy={"require_above_native": {"ethereum": "0.1"}},
     typed_data_policy="approve",
     tx_block_unlimited_approvals=True,
-))
+)
 ```
 
 ## Installation
@@ -42,7 +43,8 @@ from oneclaw import create_client
 # Agent keys (ocv_) auto-exchange for JWTs and refresh before expiry
 client = create_client(api_key="ocv_your_agent_key")
 
-# Agent ID is auto-discovered from the token exchange
+# The first request exchanges the key and sets the agent ID; until then it is None
+client.agents.me()
 print(client.resolved_agent_id)
 ```
 
@@ -363,12 +365,6 @@ events = client.risk.list_events(severity="high")
 client.risk.create_honeytoken(vault_id, "canary/secret-key")
 ```
 
-### DPoP (Proof-of-Possession)
-
-```python
-client = create_client(api_key="ocv_...", dpop=True)
-```
-
 ### Approvals
 
 ```python
@@ -519,19 +515,19 @@ session = client.runtimes.create_shell_session(runtime_id, password="...")
 ### Discovery
 
 ```python
-# Publish agent to directory
-client.discovery.publish(
+# List an agent in the public directory (human-only)
+client.discovery.update_discovery(
     agent_id,
-    description="Automated treasury management agent",
-    tags=["defi", "treasury", "base"],
-    category="finance",
+    discoverable=True,
+    public_description="Automated treasury management agent",
+    public_tags=["defi", "treasury", "base"],
 )
 
 # Search the directory
-results = client.discovery.search(query="treasury management", tags=["defi"])
+results = client.discovery.directory(query="treasury management", tags=["defi"])
 
-# Update listing
-client.discovery.update_listing(agent_id, tags=["defi", "treasury", "ethereum", "base"])
+# Change the tags
+client.discovery.update_discovery(agent_id, public_tags=["defi", "treasury", "ethereum", "base"])
 ```
 
 ## Error Handling
